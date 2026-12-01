@@ -2,7 +2,8 @@ import os
 import psycopg2
 import psycopg2.errors
 import psycopg2.extras
-from flask import Flask, jsonify, request, session
+import psycopg2.pool
+from flask import Flask, g, jsonify, request, session
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
@@ -14,14 +15,54 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # other websites can't send it fo
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE") == "true"  # HTTPS only (server)
 
 
-# Connect to the database (settings come from environment variables)
+# ---------- Database connection pool ----------
+# Opening a new Postgres connection is slow (Postgres starts a new process and
+# checks the password every time). Instead, each Gunicorn worker keeps a small
+# pool of open connections and reuses them for every request.
+db_pool = None
+
+
+def get_pool():
+    global db_pool
+    if db_pool is None:  # created on first use, inside each worker
+        db_pool = psycopg2.pool.SimpleConnectionPool(
+            minconn=1,  # connections kept open and reused
+            maxconn=3,  # most this worker can have at once
+            host=os.environ["DB_HOST"],
+            dbname=os.environ["POSTGRES_DB"],
+            user=os.environ["POSTGRES_USER"],
+            password=os.environ["POSTGRES_PASSWORD"],
+        )
+    return db_pool
+
+
+class PooledConnection:
+    """Works like a normal connection, but close() gives it back to the pool."""
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    def __getattr__(self, name):  # cursor(), commit() etc. go to the real connection
+        return getattr(self._conn, name)
+
+    def close(self):
+        if self._conn is not None:
+            get_pool().putconn(self._conn)  # back to the pool, not really closed
+            self._conn = None
+
+
+# Borrow a connection from the pool (the routes below still call conn.close())
 def get_db():
-    return psycopg2.connect(
-        host=os.environ["DB_HOST"],
-        dbname=os.environ["POSTGRES_DB"],
-        user=os.environ["POSTGRES_USER"],
-        password=os.environ["POSTGRES_PASSWORD"],
-    )
+    conn = PooledConnection(get_pool().getconn())
+    g.db_conns = g.get("db_conns", []) + [conn]
+    return conn
+
+
+# Safety net: after every request, return any connection a route forgot to close
+@app.teardown_request
+def return_db_connections(error):
+    for conn in g.pop("db_conns", []):
+        conn.close()
 
 
 # Health check
