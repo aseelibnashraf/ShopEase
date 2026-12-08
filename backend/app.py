@@ -150,7 +150,7 @@ def me():
 def products():
     conn = get_db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT id, name, description, price::float AS price, image_url FROM products ORDER BY id")
+    cur.execute("SELECT id, name, description, price::float AS price, image_url, category FROM products ORDER BY id")
     rows = cur.fetchall()
     conn.close()
     return jsonify(rows)
@@ -162,7 +162,7 @@ def product_detail(product_id):
     conn = get_db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute(
-        "SELECT id, name, description, price::float AS price, image_url FROM products WHERE id = %s",
+        "SELECT id, name, description, price::float AS price, image_url, category FROM products WHERE id = %s",
         (product_id,),
     )
     row = cur.fetchone()
