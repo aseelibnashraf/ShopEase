@@ -45,12 +45,22 @@ CREATE TABLE IF NOT EXISTS order_items (
     price      NUMERIC(10, 2) NOT NULL
 );
 
+-- NEW column: product category (used by the tabs on the home page)
+ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(50) NOT NULL DEFAULT 'Other';
+
 -- Sample products: only added when the products table is empty
-INSERT INTO products (name, description, price, image_url)
+-- Images live in frontend/images/ and are served by Nginx at /images/...
+INSERT INTO products (name, description, price, image_url, category)
 SELECT * FROM (VALUES
- ('Wireless Headphones', 'Over-ear, 30-hour battery',   2499.00, 'https://picsum.photos/seed/headphones/400/300'),
- ('Smart Watch',         'Tracks steps and heart rate', 3999.00, 'https://picsum.photos/seed/watch/400/300'),
- ('Backpack',            'Fits a 15 inch laptop',       1799.00, 'https://picsum.photos/seed/backpack/400/300'),
- ('Coffee Mug',          'Ceramic, 350 ml',              399.00, 'https://picsum.photos/seed/mug/400/300')
-) AS sample(name, description, price, image_url)
+ ('Wireless Headphones', 'Over-ear, 30-hour battery',      2499.00, '/images/headphones.jpg',   'Electronics'),
+ ('Smart Watch',         'Tracks steps and heart rate',    3999.00, '/images/smart-watch.jpg',  'Electronics'),
+ ('Backpack',            'Fits a 15 inch laptop',          1799.00, '/images/backpack.jpg',     'Bags'),
+ ('Coffee Mug',          'Ceramic, 350 ml',                 399.00, '/images/mug.jpg',          'Home'),
+ ('Desk Lamp',           'Warm LED, adjustable arm',       1299.00, '/images/desk-lamp.jpg',    'Home'),
+ ('Sneakers',            'Lightweight everyday trainers',  3499.00, '/images/sneakers.jpg',     'Fashion'),
+ ('Water Bottle',        'Steel, keeps cold 24 hours',      599.00, '/images/water-bottle.jpg', 'Essentials'),
+ ('Notebook Set',        '3 ruled notebooks, A5',           349.00, '/images/notebooks.jpg',    'Essentials'),
+ ('Wireless Earbuds',    '24-hour battery with case',      1999.00, '/images/earbuds.jpg',      'Electronics'),
+ ('Sunglasses',          'Polarised, UV400',                899.00, '/images/sunglasses.jpg',   'Fashion')
+) AS sample(name, description, price, image_url, category)
 WHERE NOT EXISTS (SELECT 1 FROM products);

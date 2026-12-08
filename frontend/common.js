@@ -54,12 +54,27 @@ async function logout() {
 // ---------- Header (the same on every page) ----------
 
 async function renderHeader() {
+  // 3 rows: thin top bar, centred logo, centred menu with a cart icon
   document.querySelector("header").innerHTML = `
+    <div class="topbar">
+      <span>Free shipping on every order · <em>Cash on delivery</em> available</span>
+      <span class="topbar-right">
+        <span id="user-area"></span>
+        <a href="cart.html">Shopping Cart (<span id="cart-count">0</span>)</a>
+      </span>
+    </div>
     <a href="index.html" class="logo">ShopEase</a>
-    <nav>
-      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
-      <span id="user-area"></span>
+    <nav class="menu">
+      <a href="index.html">Home</a>
+      <a href="index.html#shop">Shop</a>
+      <a href="orders.html">My Orders</a>
+      <a href="cart.html" class="cart-icon" aria-label="Cart">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+             <path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.5-1.2L21 7H6"/></svg>
+      </a>
     </nav>`;
+  renderFooter();
   updateCartCount();
 
   const me = await getMe();
@@ -74,6 +89,31 @@ async function renderHeader() {
     area.innerHTML = `<a href="login.html">Log in</a>`;
   }
   return me;
+}
+
+// ---------- Footer (added to the end of every page) ----------
+
+function renderFooter() {
+  if (document.querySelector("footer.site-footer")) return;   // only add it once
+  const footer = document.createElement("footer");
+  footer.className = "site-footer";
+  footer.innerHTML = `
+    <div class="footer-inner">
+      <div>
+        <div class="logo">ShopEase</div>
+        <p>© ${new Date().getFullYear()} ShopEase. A DevOps learning project.</p>
+      </div>
+      <div>
+        <p>Runs on Docker · AWS EC2 · Nginx · PostgreSQL</p>
+        <p>Served over HTTPS at shop.vybops.com</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html#shop">Shop</a>
+        <a href="orders.html">My orders</a>
+        <a href="https://github.com/aseelibnashraf/ShopEase">GitHub</a>
+      </div>
+    </div>`;
+  document.body.appendChild(footer);
 }
 
 // ---------- Small helpers ----------
